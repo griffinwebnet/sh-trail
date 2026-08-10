@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: go ${{ matrix.go }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest entry is the floor declared in go.mod. It is in the matrix
+        # so that claim gets tested rather than asserted: r.Pattern needs 1.23,
+        # and if anything creeps in that needs newer, this job says so instead
+        # of somebody's build failing.
+        go: ['1.23', '1.24', '1.25']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "not gofmt'd:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: vet
+        run: go vet ./...
+
+      # -race needs a C toolchain, which is why it does not run on the Windows
+      # dev box. It does run here, and this is the only place it does.
+      - name: test
+        run: go test -race ./...
+
+  js:
+    name: node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['18', '20', '22', '24']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      # No install step. The package has no dependencies and the tests have no
+      # runner, so there is nothing to fetch.
+      - name: test
+        run: npm test
+
+  # Runs the coverage checker over this repo's own JS. It will not find routes
+  # here (there is no server), but it does catch an unidentifiable control or a
+  # transport that dodges the wrapper creeping into the package itself.
+  selfcheck:
+    name: coverage checker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+      - run: go run ./cmd/shtrail-check --js ./js

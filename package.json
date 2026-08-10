@@ -1,0 +1,52 @@
+{
+  "name": "sh-trail",
+  "version": "0.1.0",
+  "description": "Correlated trail for browser apps. Delegated interaction capture, automatic fetch correlation, live console mirror. Zero dependencies. Pairs with the Go module in the same repo.",
+  "license": "MIT",
+  "author": "Stinger Networks, Inc.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./js/index.d.ts",
+      "default": "./js/index.js"
+    },
+    "./react": {
+      "types": "./js/react/index.d.ts",
+      "default": "./js/react/index.js"
+    }
+  },
+  "files": [
+    "js/index.js",
+    "js/index.d.ts",
+    "js/react/index.js",
+    "js/react/index.d.ts"
+  ],
+  "scripts": {
+    "test": "node --test js/test/core.test.js"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "keywords": [
+    "logging",
+    "audit",
+    "audit-trail",
+    "tracing",
+    "traceparent",
+    "observability",
+    "telemetry",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/griffinwebnet/sh-trail.git"
+  },
+  "bugs": {
+    "url": "https://github.com/griffinwebnet/sh-trail/issues"
+  },
+  "homepage": "https://github.com/griffinwebnet/sh-trail#readme"
+}

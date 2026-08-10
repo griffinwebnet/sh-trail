@@ -1,0 +1,9 @@
+# JetBrains IDE metadata — local environment state, not project source
+.idea/
+*.iml
+
+# Local code inspection / scan output
+.codescan/
+# npm
+node_modules/
+*.tgz

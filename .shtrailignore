@@ -1,0 +1,12 @@
+# shtrail-check exemptions.
+#
+# Format:  <path-prefix>  <RULE>  <reason>
+#
+# The reason is not optional. An entry without one is itself reported, because
+# "we allowlisted this" with no explanation is how a deliberate decision decays
+# into an unexamined default nobody dares remove.
+#
+# This file is also the worked example: sh-trail runs its own checker over
+# itself in CI, and this is what it takes to get to zero.
+
+js/index.js  RAW_TRANSPORT  sendBeacon here is the instrumentation itself, not code dodging it. flush() uses it on pagehide because Android kills backgrounded WebViews without firing unload.

@@ -1,0 +1,16 @@
+# Normalise to LF in the repo and in the working tree.
+#
+# CI builds on Linux, and a contributor on Windows with core.autocrlf=false
+# would otherwise commit CRLF, at which point `gofmt -l` flags every Go file
+# and the CI gofmt job fails for reasons that have nothing to do with the code.
+* text=auto eol=lf
+
+# Windows-only scripts, if any ever land, must keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png  binary
+*.jpg  binary
+*.gif  binary
+*.ico  binary
+*.woff2 binary
