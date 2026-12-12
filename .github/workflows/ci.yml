@@ -61,6 +61,21 @@ jobs:
       - name: test
         run: npm test
 
+  kotlin:
+    name: kotlin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: test
+        working-directory: kotlin
+        run: ./gradlew allTests
+
   # Runs the coverage checker over this repo's own JS. It will not find routes
   # here (there is no server), but it does catch an unidentifiable control or a
   # transport that dodges the wrapper creeping into the package itself.

@@ -1,7 +1,8 @@
 # sh-trail
 
-A correlated trail you can grep. Zero dependencies, two halves, a Go module
-and an npm package, that stitch a user's actions to the requests they caused.
+A correlated trail you can grep. A Go module for the server, an npm package for
+the browser and a Kotlin client for apps, that stitch a user's actions to the
+requests they caused. Zero dependencies.
 
 ```
 19:15:16.030 INFO  trace=01234567 user=-  ses=9f21aa  ├─ ui.press id=btn-signin label="Sign in"
@@ -32,8 +33,8 @@ anybody remembering to add a log line.
 ## Install
 
 ```sh
-go get github.com/griffinwebnet/sh-trail@v0.1.0
-npm install github:griffinwebnet/sh-trail#v0.1.0
+go get github.com/griffinwebnet/sh-trail@v0.2.0
+npm install github:griffinwebnet/sh-trail#v0.2.0
 ```
 
 ## Go: wrap the router
@@ -79,6 +80,18 @@ reload:
 ```js
 __trail.debug(true)     // in DevTools
 ```
+
+## Kotlin: one client
+
+```kotlin
+Trail.init { endpoint = "https://api.example.com/api/v1/events"; app = "my-app" }
+
+val client = HttpClient { install(TrailHttp) }
+```
+
+Same wire format as the browser half, same trace across the boundary. Being
+built a piece at a time; [docs/kotlin.md](docs/kotlin.md) says what is there so
+far.
 
 ## Enforce coverage
 
@@ -127,7 +140,8 @@ trail.Init(trail.Options{Sinks: []trail.Sink{auditSink{db}}})
   An inbound `traceparent` is validated for the same reason.
 - **Telemetry never breaks the app.** The browser half swallows every failure,
   buffers with a cap, and reports what it dropped.
-- **Zero dependencies**, both halves. Hand-written `.d.ts`, so TypeScript
+- **Zero dependencies**, in the Go module, the browser core and the Kotlin
+  core. An adapter needs the thing it adapts and nothing else. Hand-written `.d.ts`, so TypeScript
   consumers get types with no build step.
 
 ## W3C Trace Context
@@ -141,6 +155,7 @@ full id, so grepping either works.
 
 - [docs/go.md](docs/go.md), Go integration
 - [docs/browser.md](docs/browser.md), browser integration
+- [docs/kotlin.md](docs/kotlin.md), Kotlin integration
 - [docs/checker.md](docs/checker.md), coverage checking and CI
 
 ## Licence
