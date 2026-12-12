@@ -4,8 +4,10 @@
 | --- | --- | --- |
 | `sh-trail-core` | the client, standard library only | 0.2.0 |
 | `sh-trail-ktor` | correlating Ktor requests | 0.2.0 |
+| `sh-trail-compose` | capturing presses and navigation, Android | 0.2.1 |
 
-Both run on Android and the desktop JVM.
+The first two run on Android and the desktop JVM. Compose on other platforms
+comes next, a release each.
 
 ## Install
 
@@ -15,7 +17,7 @@ and let Gradle build it:
 
 ```sh
 git submodule add https://github.com/griffinwebnet/sh-trail third_party/sh-trail
-git -C third_party/sh-trail checkout v0.2.0
+git -C third_party/sh-trail checkout v0.2.1
 ```
 
 ```kotlin
@@ -25,9 +27,11 @@ includeBuild("third_party/sh-trail/kotlin")
 // build.gradle.kts
 implementation("com.github.griffinwebnet.sh-trail:sh-trail-core")
 implementation("com.github.griffinwebnet.sh-trail:sh-trail-ktor")
+implementation("com.github.griffinwebnet.sh-trail:sh-trail-compose")
 ```
 
-Built with Kotlin 2.5 and Ktor 3.6.
+Built with Kotlin 2.5, Ktor 3.6 and Compose 1.12. Android needs `minSdk` 24 or
+later and the `INTERNET` permission.
 
 ## Startup
 
@@ -42,6 +46,46 @@ Trail.init {
 ```
 
 On the server it is the same `ingest.Handler` the browser uses.
+
+## Compose
+
+```kotlin
+setContent { TrailRoot { App() } }
+```
+
+Every press inside it is recorded, with no change to any component, including
+presses from a keyboard, D-pad or TV remote. It reads the semantics tree, the
+same one screen readers use. The queue is also sent when the app goes to the
+background.
+
+Controls are named by `Modifier.trail` → `contentDescription` → visible text →
+click label. Give icon-only controls one of those:
+
+```kotlin
+IconButton(onClick = reload, modifier = Modifier.trail("refresh")) { ... }
+```
+
+What somebody typed into a field is never read.
+
+**Dialogs, sheets, popups and menus are separate windows** and need the capture
+themselves:
+
+```kotlin
+AlertDialog(modifier = Modifier.trailCapture(), ...)
+```
+
+Navigation, with whichever router you use:
+
+```kotlin
+val entry by navController.currentBackStackEntryAsState()
+TrailScreen(entry?.destination?.route)
+```
+
+`shtrail-check --kotlin` reports a missing root, a dialog without the capture
+and an icon nobody named, see [checker.md](checker.md).
+
+Not captured: controls activated through TalkBack, which calls them directly
+without a touch, and classic Views.
 
 ## Requests
 

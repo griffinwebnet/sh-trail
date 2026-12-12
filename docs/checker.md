@@ -2,7 +2,8 @@
 
 ```sh
 go run github.com/griffinwebnet/sh-trail/cmd/shtrail-check \
-  --go ./api --js ./web/src --js ./packages/shared/src
+  --go ./api --js ./web/src --js ./packages/shared/src \
+  --kotlin ./composeApp/src
 ```
 
 Exits 1 on any finding.
@@ -30,6 +31,18 @@ A warning nobody reads does not prevent that. This fails the build.
 | `ANONYMOUS_CONTROL` | an interactive element with no `data-trail`, `id`, `aria-label`, `name` or static text |
 | `RAW_TRANSPORT` | `XMLHttpRequest` or `sendBeacon`, the fetch wrapper cannot see these |
 
+With `--kotlin` the same rules mean:
+
+| Rule | What it catches |
+| --- | --- |
+| `UNINITIALIZED` | a Compose entry point (`setContent` and its equivalents) and no `Trail.init` in any Kotlin root |
+| `UNWRAPPED_ROOT` | a Compose entry point and no `TrailRoot`, or a dialog, sheet, popup or menu without `trailCapture()` |
+| `ANONYMOUS_CONTROL` | an icon button whose icon has a null `contentDescription` and nothing else to name it |
+| `RAW_TRANSPORT` | a Ktor `HttpClient` without `install(TrailHttp)`, or `OkHttpClient`, `openConnection` and `java.net.http` |
+
+All `--kotlin` roots are judged together, since a multiplatform app has its
+entry point in one module and its wiring in another. Pass every one of them.
+
 Wrapping through a variable, or nested inside other middleware, counts:
 
 ```go
@@ -51,6 +64,11 @@ composite literal and the two `ListenAndServe` functions are the only ways
 The JS analysis is pattern-based. A real JSX parser is a dependency this
 package will not take, and for these shapes patterns are good enough to be
 useful. They will occasionally be wrong, which is what the allowlist is for.
+The Kotlin analysis is pattern-based too, but looks at whole calls rather than
+lines. A client configured in some other function is the usual false positive.
+An `OkHttpClient` is accepted in a file that mentions `TrailHttp` (it is an
+engine) or `currentTraceparent` (it is correlated by hand).
+
 Test files, `node_modules`, `dist`, `build` and `vendor` are skipped.
 
 ## .shtrailignore

@@ -8,6 +8,7 @@
 // guarantee rather than a discipline.
 //
 //	shtrail-check --go ./api --js ./app/src --js ./packages/shared/src
+//	shtrail-check --go ./api --kotlin ./composeApp/src
 //
 // Exits non-zero on any finding. Exemptions live in .shtrailignore and each
 // requires a reason.
@@ -44,15 +45,16 @@ func (s *stringList) String() string     { return strings.Join(*s, ",") }
 func (s *stringList) Set(v string) error { *s = append(*s, v); return nil }
 
 func main() {
-	var goRoots, jsRoots stringList
+	var goRoots, jsRoots, ktRoots stringList
 	flag.Var(&goRoots, "go", "directory of Go sources to check (repeatable)")
 	flag.Var(&jsRoots, "js", "directory of JS/JSX/TS/TSX sources to check (repeatable)")
+	flag.Var(&ktRoots, "kotlin", "directory of Kotlin/Compose sources to check (repeatable)")
 	ignorePath := flag.String("ignore", ".shtrailignore", "path to the allowlist file")
 	quiet := flag.Bool("quiet", false, "print findings only, no summary")
 	flag.Parse()
 
-	if len(goRoots) == 0 && len(jsRoots) == 0 {
-		fatal("nothing to check; pass --go and/or --js")
+	if len(goRoots) == 0 && len(jsRoots) == 0 && len(ktRoots) == 0 {
+		fatal("nothing to check; pass --go, --js and/or --kotlin")
 	}
 
 	allow, allowErrs, err := loadAllowlist(*ignorePath)
@@ -77,6 +79,11 @@ func main() {
 		}
 		findings = append(findings, f...)
 	}
+	ktFindings, err := checkKotlin(ktRoots)
+	if err != nil {
+		fatal("%v", err)
+	}
+	findings = append(findings, ktFindings...)
 
 	kept, allowed := allow.partition(findings)
 	sort.Slice(kept, func(i, j int) bool {
@@ -119,7 +126,7 @@ func walk(root string, exts map[string]bool, fn func(path string) error) error {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case "node_modules", "dist", "build", "vendor", ".git", "testdata":
+			case "node_modules", "dist", "build", "vendor", ".git", ".gradle", "testdata":
 				return filepath.SkipDir
 			}
 			return nil

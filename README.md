@@ -33,8 +33,8 @@ anybody remembering to add a log line.
 ## Install
 
 ```sh
-go get github.com/griffinwebnet/sh-trail@v0.2.0
-npm install github:griffinwebnet/sh-trail#v0.2.0
+go get github.com/griffinwebnet/sh-trail@v0.2.1
+npm install github:griffinwebnet/sh-trail#v0.2.1
 ```
 
 ## Go: wrap the router
@@ -87,6 +87,8 @@ __trail.debug(true)     // in DevTools
 Trail.init { endpoint = "https://api.example.com/api/v1/events"; app = "my-app" }
 
 val client = HttpClient { install(TrailHttp) }
+
+setContent { TrailRoot { App() } }     // Compose on Android, every press captured
 ```
 
 Same wire format as the browser half, same trace across the boundary. Being
@@ -96,16 +98,16 @@ far.
 ## Enforce coverage
 
 ```sh
-shtrail-check --go ./api --js ./web/src
+shtrail-check --go ./api --js ./web/src --kotlin ./app/src
 ```
 
 | Rule | Meaning |
 | --- | --- |
-| `UNINITIALIZED` | no `trail.Init` / `trail.init()` reachable |
+| `UNINITIALIZED` | no `trail.Init` / `trail.init()` / `Trail.init` reachable |
 | `UNWRAPPED_ROUTE` | an `http.Server` or `ListenAndServe` whose handler misses `httpmw.Wrap` |
-| `UNWRAPPED_ROOT` | `createRoot()` with no sh-trail wiring |
+| `UNWRAPPED_ROOT` | `createRoot()` or a Compose entry point with no sh-trail wiring, or a Compose dialog without `trailCapture()` |
 | `ANONYMOUS_CONTROL` | interactive element with nothing to name it in the trail |
-| `RAW_TRANSPORT` | `XMLHttpRequest` / `sendBeacon`, invisible to the fetch wrapper |
+| `RAW_TRANSPORT` | `XMLHttpRequest` / `sendBeacon`, or a Kotlin HTTP client without `TrailHttp` |
 
 Exit 1 on any finding. Exemptions go in `.shtrailignore` and **each needs a
 reason**, an unexplained exemption is itself reported.

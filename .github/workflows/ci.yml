@@ -74,9 +74,9 @@ jobs:
 
       - name: test
         working-directory: kotlin
-        run: ./gradlew allTests
+        run: ./gradlew allTests testAndroidHostTest
 
-  # Runs the coverage checker over this repo's own JS. It will not find routes
+  # Runs the coverage checker over this repo's own JS and Kotlin. It will not find routes
   # here (there is no server), but it does catch an unidentifiable control or a
   # transport that dodges the wrapper creeping into the package itself.
   selfcheck:
@@ -87,4 +87,4 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.25'
-      - run: go run ./cmd/shtrail-check --js ./js
+      - run: go run ./cmd/shtrail-check --js ./js --kotlin ./kotlin

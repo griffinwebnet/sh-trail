@@ -10,3 +10,4 @@
 # itself in CI, and this is what it takes to get to zero.
 
 js/index.js  RAW_TRANSPORT  sendBeacon here is the instrumentation itself, not code dodging it. flush() uses it on pagehide because Android kills backgrounded WebViews without firing unload.
+kotlin/core/src/jvmMain  RAW_TRANSPORT  the batch upload itself. It has to bypass TrailHttp or every flush would log a call that causes another flush.
