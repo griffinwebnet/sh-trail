@@ -15,12 +15,22 @@ internal interface Platform {
      */
     fun post(url: String, body: String, headers: () -> Map<String, String>, done: (Boolean) -> Unit)
 
-    /** Call [handler] on an uncaught exception, then let the app die as it would have. */
-    fun onCrash(handler: (Throwable) -> Unit)
+    /** Call [handler] on an uncaught exception, then let happen what would have happened. */
+    fun onCrash(handler: (Failure) -> Unit)
 
     /** Call [handler] when the app is quitting of its own accord. */
     fun onExit(handler: () -> Unit)
 }
+
+/** An error, wherever it came from. [fatal] if the app is going down with it. */
+internal class Failure(val name: String, val message: String, val stack: Sequence<String>, val fatal: Boolean = false)
+
+internal fun Throwable.toFailure(fatal: Boolean = false) = Failure(
+    name = this::class.simpleName ?: "Error",
+    message = message ?: "",
+    stack = stackTraceToString().lineSequence().drop(1),
+    fatal = fatal,
+)
 
 internal expect fun defaultPlatform(): Platform
 

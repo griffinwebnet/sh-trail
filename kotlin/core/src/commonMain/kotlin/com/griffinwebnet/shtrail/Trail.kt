@@ -32,7 +32,7 @@ public object EventType {
 }
 
 public class TrailOptions {
-    /** Where batches are POSTed. Absolute: an app has no origin to be relative to. */
+    /** Where batches are POSTed. Absolute, except on the web: an app has no origin to be relative to. */
     public var endpoint: String = ""
 
     /** Names the emitting app when several report to one trail. */
@@ -47,7 +47,7 @@ public class TrailOptions {
     /** Path prefixes whose requests are not logged. The endpoint is always excluded. */
     public var ignorePaths: List<String> = emptyList()
 
-    /** Record uncaught exceptions as `ui.error` before the app goes down. */
+    /** Record uncaught exceptions as `ui.error`, before the app goes down if it is going to. */
     public var captureCrashes: Boolean = true
 }
 
@@ -100,8 +100,8 @@ public object Trail {
             options = TrailOptions().apply(configure)
             if (!options.enabled || !installed.compareAndSet(false, true)) return
             if (options.captureCrashes) {
-                platform.onCrash { error ->
-                    logError(error, target = "uncaught", outcome = "APP_CRASHED")
+                platform.onCrash { failure ->
+                    logError(failure, target = "uncaught", outcome = if (failure.fatal) "APP_CRASHED" else "UNCAUGHT")
                     flush()
                 }
             }
@@ -166,7 +166,7 @@ public object Trail {
 
     /** Record a caught error. */
     public fun error(error: Throwable, target: String = "", outcome: String = "") {
-        logError(error, target, outcome)
+        quietly { logError(error.toFailure(), target, outcome) }
     }
 
     /**
@@ -233,7 +233,7 @@ public object Trail {
         )
     }
 
-    /** Mirror every event to stdout (Logcat on Android) as it happens. */
+    /** Mirror every event to stdout (Logcat on Android, the console on the web) as it happens. */
     public fun debug(on: Boolean = true) {
         debugOn = on
     }
@@ -304,17 +304,16 @@ public object Trail {
         }
     }
 
-    private fun logError(error: Throwable, target: String, outcome: String) {
+    private fun logError(failure: Failure, target: String, outcome: String) {
         log(
             EventType.ERROR,
             target = target,
-            label = error::class.simpleName ?: "Error",
+            label = failure.name,
             outcome = outcome,
             fields = mapOf(
-                "message" to (error.message ?: ""),
+                "message" to failure.message,
                 // The top few frames identify the failure; the rest is bulk.
-                "stack" to error.stackTraceToString().lineSequence()
-                    .drop(1).take(5).joinToString(" | ") { it.trim() },
+                "stack" to failure.stack.take(5).joinToString(" | ") { it.trim() },
             ),
         )
     }

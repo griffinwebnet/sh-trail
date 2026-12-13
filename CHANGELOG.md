@@ -3,6 +3,13 @@
 0.2 is the Kotlin line. Each piece of it lands as its own patch release, so a
 platform can be used as soon as it works rather than when all of them do.
 
+## 0.2.3
+
+- The web, `wasmJs` and `js`: client, Ktor plugin and Compose capture. The
+  Compose part relies on an internal of Compose 1.12, see docs/kotlin.md.
+- Uncaught errors that do not end the app, which is all of them on the web, are
+  recorded as `UNCAUGHT` rather than `APP_CRASHED`.
+
 ## 0.2.2
 
 - Compose on desktop: the same `TrailRoot`, once per window.

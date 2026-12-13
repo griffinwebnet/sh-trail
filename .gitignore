@@ -13,3 +13,6 @@ node_modules/
 kotlin/**/build/
 kotlin/build/
 local.properties
+
+# Lockfile for the web test tooling. Nothing in it ships.
+kotlin/kotlin-js-store/

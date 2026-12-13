@@ -8,7 +8,7 @@ Zero dependencies. One delegated listener and a wrapped `fetch` do the work, so
 no component ever has to know it's being instrumented.
 
 ```sh
-npm install github:griffinwebnet/sh-trail#v0.2.2
+npm install github:griffinwebnet/sh-trail#v0.2.3
 ```
 
 Not published to the npm registry. It installs straight from the tag, which is

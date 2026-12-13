@@ -74,7 +74,8 @@ jobs:
 
       - name: test
         working-directory: kotlin
-        # The desktop tests open real windows. Without a display they skip.
+        # The desktop tests open real windows and skip without a display. The
+        # web ones run in the Chrome that comes with the runner.
         run: xvfb-run -a ./gradlew allTests testAndroidHostTest
         env:
           SKIKO_RENDER_API: SOFTWARE

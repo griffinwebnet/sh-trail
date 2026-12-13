@@ -6,9 +6,10 @@
 | `sh-trail-ktor` | correlating Ktor requests | 0.2.0 |
 | `sh-trail-compose` | capturing presses and navigation, Android | 0.2.1 |
 | | the same on desktop | 0.2.2 |
+| all three | the web, `wasmJs` and `js` | 0.2.3 |
 
-All of them run on Android and the desktop JVM. Other platforms come next, a
-release each.
+Android, the desktop JVM and the browser, from `commonMain` if you like. iOS is
+not there yet.
 
 ## Install
 
@@ -18,7 +19,7 @@ and let Gradle build it:
 
 ```sh
 git submodule add https://github.com/griffinwebnet/sh-trail third_party/sh-trail
-git -C third_party/sh-trail checkout v0.2.2
+git -C third_party/sh-trail checkout v0.2.3
 ```
 
 ```kotlin
@@ -62,6 +63,12 @@ application {
 }
 ```
 
+On the web:
+
+```kotlin
+ComposeViewport { TrailRoot { App() } }
+```
+
 Every press inside it is recorded, with no change to any component, including
 presses from a keyboard, D-pad or TV remote. It reads the semantics tree, the
 same one screen readers use. The queue is also sent when the app goes to the
@@ -97,10 +104,16 @@ and an icon nobody named, see [checker.md](checker.md).
 
 Not captured: controls activated through TalkBack, which calls them directly
 without a touch, and anything that is not Compose: classic Views, Swing
-components, the desktop menu bar and tray. If the capture cannot read a window
-at all it says so once, with `CAPTURE_UNAVAILABLE`. On desktop that means
-`compose.layers.type` has been set to `WINDOW`, and only affects dialogs and
-popups.
+components, the desktop menu bar and tray, HTML around the viewport. If the
+capture cannot read a window at all it says so once, with
+`CAPTURE_UNAVAILABLE`. On desktop that means `compose.layers.type` has been set
+to `WINDOW`, and only affects dialogs and popups.
+
+### Compose versions on the web
+
+Compose for the web has no public way to ask what was pressed, so this uses an
+internal one, built and tested against Compose 1.12. Keep to that version there.
+Android and desktop use public API and are not so particular.
 
 ## Requests
 
@@ -111,6 +124,10 @@ val client = HttpClient { install(TrailHttp) }
 Every request gets `traceparent`, joins the interaction that caused it, and is
 recorded with its status and duration. A cancelled request is not recorded as a
 failure, leaving a screen is not an outage.
+
+On the web, an API on another origin has to allow the `traceparent` and
+`X-Trail-Session` headers (`Access-Control-Allow-Headers`), or the browser blocks
+the request. Put it in `ignorePaths` if you cannot change it.
 
 There is no global to wrap the way the browser half wraps `fetch`, so each
 client needs the plugin. With another HTTP library, send
@@ -134,7 +151,8 @@ hardware scanner for instance. Requests in the next five seconds join it.
 
 ## Live tailing
 
-`Trail.debug()` mirrors every event to stdout, which is Logcat on Android.
+`Trail.debug()` mirrors every event to stdout, which is Logcat on Android and the
+console in a browser.
 
 ## Behaviour under stress
 
@@ -144,7 +162,8 @@ into the app.
 
 - **Crashes** are recorded as `ui.error APP_CRASHED` and sent before the app
   goes down. This is the one place it waits, 1.5 seconds at most. The previous
-  handler still runs, so Crashlytics and friends are unaffected.
+  handler still runs, so Crashlytics and friends are unaffected. A web page
+  survives its errors, so there it is `UNCAUGHT` and nothing waits.
 - **Quitting** sends what is queued first, under the same limit.
 - **The buffer is in memory.** If the OS kills the app while it is offline,
   what had not been sent is lost.
@@ -154,7 +173,7 @@ into the app.
 
 | Option | Default | Notes |
 | --- | --- | --- |
-| `endpoint` | none | required, absolute |
+| `endpoint` | none | required, absolute except on the web |
 | `app` | `""` | names the emitter when several report to one trail |
 | `enabled` | `true` | |
 | `token` | `null` | bearer token for the batch request itself |

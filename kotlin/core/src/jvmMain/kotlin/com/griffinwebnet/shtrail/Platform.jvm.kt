@@ -52,11 +52,11 @@ internal class JvmPlatform : Platform {
         }
     }
 
-    override fun onCrash(handler: (Throwable) -> Unit) {
+    override fun onCrash(handler: (Failure) -> Unit) {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
-                handler(error)
+                handler(error.toFailure(fatal = true))
                 drain()
             } catch (_: Throwable) {
             }

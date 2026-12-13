@@ -19,7 +19,7 @@ private class FakePlatform : Platform {
     val headers = mutableListOf<Map<String, String>>()
     val timers = mutableListOf<() -> Unit>()
     var online = true
-    var crash: ((Throwable) -> Unit)? = null
+    var crash: ((Failure) -> Unit)? = null
     var exit: (() -> Unit)? = null
 
     override fun after(delay: Duration, block: () -> Unit) {
@@ -39,7 +39,7 @@ private class FakePlatform : Platform {
         done(online)
     }
 
-    override fun onCrash(handler: (Throwable) -> Unit) {
+    override fun onCrash(handler: (Failure) -> Unit) {
         crash = handler
     }
 
@@ -179,7 +179,7 @@ class TrailTest {
 
     @Test
     fun crashesAreRecordedAndFlushedAtOnce() {
-        platform.crash!!(IllegalStateException("boom"))
+        platform.crash!!(IllegalStateException("boom").toFailure(fatal = true))
         val body = platform.bodies.single()
         assertContains(body, "APP_CRASHED")
         assertContains(body, "IllegalStateException")

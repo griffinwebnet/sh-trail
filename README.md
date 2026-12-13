@@ -33,8 +33,8 @@ anybody remembering to add a log line.
 ## Install
 
 ```sh
-go get github.com/griffinwebnet/sh-trail@v0.2.2
-npm install github:griffinwebnet/sh-trail#v0.2.2
+go get github.com/griffinwebnet/sh-trail@v0.2.3
+npm install github:griffinwebnet/sh-trail#v0.2.3
 ```
 
 ## Go: wrap the router
@@ -88,7 +88,7 @@ Trail.init { endpoint = "https://api.example.com/api/v1/events"; app = "my-app" 
 
 val client = HttpClient { install(TrailHttp) }
 
-setContent { TrailRoot { App() } }     // Compose on Android and desktop, every press captured
+setContent { TrailRoot { App() } }     // Compose on Android, desktop and web, every press captured
 ```
 
 Same wire format as the browser half, same trace across the boundary. Being
