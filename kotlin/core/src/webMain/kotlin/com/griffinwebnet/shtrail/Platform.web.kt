@@ -17,6 +17,7 @@ internal class WebPlatform : Platform {
         url: String,
         body: String,
         headers: () -> Map<String, String>,
+        tls: Any?,
         done: (Boolean) -> Unit,
     ) {
         // There is no other thread to read the token on.

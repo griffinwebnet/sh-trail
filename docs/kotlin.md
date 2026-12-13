@@ -138,7 +138,7 @@ val client = HttpClient { install(TrailHttp) }
 
 Every request gets `traceparent`, joins the interaction that caused it, and is
 recorded with its status and duration. A cancelled request is not recorded as a
-failure, leaving a screen is not an outage.
+failure, leaving a screen is not an outage. One that ran into `HttpTimeout` is.
 
 On the web, an API on another origin has to allow the `traceparent` and
 `X-Trail-Session` headers (`Access-Control-Allow-Headers`), or the browser blocks
@@ -148,6 +148,29 @@ There is no global to wrap the way the browser half wraps `fetch`, so each
 client needs the plugin. With another HTTP library, send
 `Trail.currentTraceparent()` as the `traceparent` header and `Trail.session` as
 `X-Trail-Session`, then call `Trail.request(...)` when it finishes.
+
+## A server with its own certificate
+
+On the JVM, desktop and Android, batches can use the certificate check your HTTP
+client already has. It is for servers with a self-signed certificate on sites
+that have no CA of their own:
+
+```kotlin
+import com.griffinwebnet.shtrail.sslContext
+
+Trail.init {
+    endpoint = "https://192.168.1.20/api/v1/events"
+    sslContext = pinned.sslContext   // only this server's certificate passes
+}
+```
+
+Use a trust manager that knows the certificate to expect. One that accepts
+anything would hand the trail, and the `token`, to whoever answers. If the check
+refuses, the events stay queued and nothing is sent.
+
+The host name is checked as well. On the desktop an `X509ExtendedTrustManager` is
+given the connection and decides that for itself, so a pinned certificate can be
+enough. Android always checks the name.
 
 ## Manual detail
 
@@ -195,3 +218,4 @@ into the app.
 | `token` | `null` | bearer token for the batch request itself |
 | `ignorePaths` | `[]` | prefixes not logged; the endpoint is always excluded |
 | `captureCrashes` | `true` | |
+| `sslContext` | `null` | JVM only: the app's own certificate check for the batch request |

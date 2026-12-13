@@ -30,6 +30,7 @@ private class FakePlatform : Platform {
         url: String,
         body: String,
         headers: () -> Map<String, String>,
+        tls: Any?,
         done: (Boolean) -> Unit,
     ) {
         if (online) {
