@@ -12,7 +12,7 @@ import com.griffinwebnet.shtrail.EventType
 import com.griffinwebnet.shtrail.Trail
 
 /**
- * Put this around the whole app, once.
+ * Put this around the whole app, once. On desktop that is once per window.
  *
  * ```
  * setContent { TrailRoot { App() } }

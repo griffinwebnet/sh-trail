@@ -57,18 +57,35 @@ internal class JvmPlatform : Platform {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
                 handler(error)
-                // The one place this waits. The process is about to be killed,
-                // and a crash report that dies with it is no report at all.
-                if (Thread.currentThread().name != "sh-trail") {
-                    worker.submit {}.get(CRASH_GRACE_MS, TimeUnit.MILLISECONDS)
-                }
+                drain()
             } catch (_: Throwable) {
             }
             if (previous != null) previous.uncaughtException(thread, error) else error.printStackTrace()
         }
     }
 
+    // Android never gets here, it kills apps rather than letting them finish.
+    override fun onExit(handler: () -> Unit) {
+        Runtime.getRuntime().addShutdownHook(
+            Thread {
+                try {
+                    handler()
+                    drain()
+                } catch (_: Throwable) {
+                }
+            },
+        )
+    }
+
+    // The one place this waits. The process is about to be gone, and a report
+    // that dies with it is no report at all.
+    private fun drain() {
+        if (Thread.currentThread().name != "sh-trail") {
+            worker.submit {}.get(GRACE_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
     private companion object {
-        const val CRASH_GRACE_MS = 1_500L
+        const val GRACE_MS = 1_500L
     }
 }

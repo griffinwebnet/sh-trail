@@ -3,6 +3,16 @@
 0.2 is the Kotlin line. Each piece of it lands as its own patch release, so a
 platform can be used as soon as it works rather than when all of them do.
 
+## 0.2.2
+
+- Compose on desktop: the same `TrailRoot`, once per window.
+- The queue is sent when a desktop app quits, instead of going with it.
+- Every platform: a press counts when you let go of the control you pressed,
+  which is what the controls themselves do. A finger that moved a little used to
+  lose the press. Right and middle clicks are no longer presses.
+- `CAPTURE_UNAVAILABLE` is recorded if a window cannot be read.
+- `shtrail-check --kotlin` knows `Window` and `DialogWindow`.
+
 ## 0.2.1
 
 - Compose on Android: `TrailRoot` records every press from one place,

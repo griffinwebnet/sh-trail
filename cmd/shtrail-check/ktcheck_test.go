@@ -27,6 +27,31 @@ class MainActivity : ComponentActivity() {
 	}
 }
 
+func TestDesktopWindowIsAnEntryPoint(t *testing.T) {
+	got := checkKt(t, map[string]string{"main.kt": `
+fun main() = application {
+    Window(onCloseRequest = ::exitApplication, title = "Demo") { App() }
+}
+`})
+	if !has(got, ruleUninitialized) || !has(got, ruleUnwrappedRoot) {
+		t.Errorf("an uninstrumented desktop window was not reported: %v", rules(got))
+	}
+	if got := checkKt(t, map[string]string{"stats.kt": "val w = Window(size = 10)\n"}); len(got) != 0 {
+		t.Errorf("something that is merely called Window was reported: %v", got)
+	}
+}
+
+func TestDialogWindowNeedsItsOwnCapture(t *testing.T) {
+	bare := checkKt(t, map[string]string{"a.kt": "DialogWindow(onCloseRequest = close) { Settings() }\n"})
+	if !has(bare, ruleUnwrappedRoot) {
+		t.Errorf("a bare DialogWindow was not reported: %v", rules(bare))
+	}
+	wrapped := checkKt(t, map[string]string{"a.kt": "DialogWindow(onCloseRequest = close) { TrailRoot { Settings() } }\n"})
+	if len(wrapped) != 0 {
+		t.Errorf("a wrapped DialogWindow was reported: %v", wrapped)
+	}
+}
+
 // The normal multiplatform layout: entry point here, wiring over there.
 func TestWiringInAnotherRootCounts(t *testing.T) {
 	app := write(t, map[string]string{"MainActivity.kt": "fun main() { setContent { App() } }\n"})

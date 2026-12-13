@@ -35,7 +35,7 @@ With `--kotlin` the same rules mean:
 
 | Rule | What it catches |
 | --- | --- |
-| `UNINITIALIZED` | a Compose entry point (`setContent` and its equivalents) and no `Trail.init` in any Kotlin root |
+| `UNINITIALIZED` | a Compose entry point (`setContent`, a desktop `Window` and their equivalents) and no `Trail.init` in any Kotlin root |
 | `UNWRAPPED_ROOT` | a Compose entry point and no `TrailRoot`, or a dialog, sheet, popup or menu without `trailCapture()` |
 | `ANONYMOUS_CONTROL` | an icon button whose icon has a null `contentDescription` and nothing else to name it |
 | `RAW_TRANSPORT` | a Ktor `HttpClient` without `install(TrailHttp)`, or `OkHttpClient`, `openConnection` and `java.net.http` |

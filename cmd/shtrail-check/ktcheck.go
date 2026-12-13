@@ -14,7 +14,12 @@ import (
 var (
 	// Where a Compose app begins, per platform.
 	reKtEntry = regexp.MustCompile(`\b(setContent|ComposeUIViewController|ComposeViewport|singleWindowApplication)\b\s*[({]`)
-	reKtInit  = regexp.MustCompile(`\bTrail\s*\.\s*init\b`)
+	// Desktop's entry point has a name plenty of other things have too, so it
+	// also has to say what happens when it is closed.
+	reKtWindow      = regexp.MustCompile(`\bWindow\s*\(`)
+	reKtWindowClose = regexp.MustCompile(`\bonCloseRequest\b|\bexitApplication\b`)
+
+	reKtInit = regexp.MustCompile(`\bTrail\s*\.\s*init\b`)
 	// The Compose capture, in either of its forms.
 	reKtCapture = regexp.MustCompile(`\bTrailRoot\b|\btrailCapture\b`)
 
@@ -23,6 +28,10 @@ var (
 	// These open a window of their own, which the capture on the main one
 	// cannot see into.
 	reKtOverlay = regexp.MustCompile(`\b(Dialog|AlertDialog|BasicAlertDialog|ModalBottomSheet|Popup|DropdownMenu|ExposedDropdownMenu)\s*[({]`)
+
+	// Also its own window, but with nowhere to put a modifier: the capture goes
+	// on the content.
+	reKtDialogWindow = regexp.MustCompile(`\bDialogWindow\s*[({]`)
 
 	// Controls that normally hold an icon and nothing else.
 	reKtIconControl = regexp.MustCompile(`\b(IconButton|FilledIconButton|FilledTonalIconButton|OutlinedIconButton|IconToggleButton|FloatingActionButton|SmallFloatingActionButton|LargeFloatingActionButton)\s*[({]`)
@@ -69,6 +78,18 @@ func checkKotlin(roots []string) ([]finding, error) {
 
 			for _, c := range calls(src, reKtEntry) {
 				entries = append(entries, finding{File: path, Line: lineAt(src, c.start)})
+			}
+
+			for _, c := range calls(src, reKtWindow) {
+				if reKtWindowClose.MatchString(c.text) {
+					entries = append(entries, finding{File: path, Line: lineAt(src, c.start)})
+				}
+			}
+
+			for _, c := range calls(src, reKtDialogWindow) {
+				if !reKtCapture.MatchString(c.text) {
+					report(c.start, ruleUnwrappedRoot, c.name+" opens its own window, which the capture on the main one cannot see, put TrailRoot around its content")
+				}
 			}
 
 			for _, c := range calls(src, reKtOverlay) {

@@ -105,6 +105,8 @@ public object Trail {
                     flush()
                 }
             }
+            // Closing a desktop window ends the process, timer and all.
+            platform.onExit(::flush)
             log(EventType.LIFECYCLE, target = "start", fields = mapOf("app" to options.app))
         }
     }

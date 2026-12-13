@@ -11,8 +11,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
@@ -84,30 +86,45 @@ private class CaptureNode :
 
     private var pressed: PointerId? = null
     private var downAt = Offset.Zero
+    private var downOn: Int? = null
+    private var complained = false
 
-    // The initial pass runs before any control sees the event, so the trace
-    // exists by the time onClick makes its request.
-    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
-        if (pass != PointerEventPass.Initial) return
-        quietly {
-            for (change in pointerEvent.changes) {
-                if (change.changedToDownIgnoreConsumed()) {
-                    if (pressed == null) {
-                        pressed = change.id
-                        downAt = change.position
-                    }
-                } else if (change.id == pressed) {
-                    val slop = currentValueOf(LocalViewConfiguration).touchSlop
-                    if ((change.position - downAt).getDistance() > slop) {
-                        pressed = null // a scroll or a drag
-                    } else if (change.changedToUpIgnoreConsumed()) {
-                        pressed = null
-                        onTap(change.position)
-                    }
-                }
-            }
-            if (pointerEvent.changes.none { it.pressed }) pressed = null
+    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) = quietly {
+        when (pass) {
+            // Runs before any control sees the event, so the trace exists by
+            // the time onClick makes its request.
+            PointerEventPass.Initial -> watch(pointerEvent)
+            // Runs after they have all had it, so this knows who took it.
+            PointerEventPass.Final -> letGoOfDrags(pointerEvent)
+            else -> Unit
         }
+    }
+
+    private fun watch(event: PointerEvent) {
+        for (change in event.changes) {
+            if (change.changedToDownIgnoreConsumed()) {
+                // The other mouse buttons do not press things.
+                val secondary = change.type == PointerType.Mouse && !event.buttons.isPrimaryPressed
+                if (pressed == null && !secondary) {
+                    pressed = change.id
+                    downAt = change.position
+                    downOn = controlAt(change.position)?.id
+                }
+            } else if (change.id == pressed && change.changedToUpIgnoreConsumed()) {
+                pressed = null
+                // Same rule the controls use: it counts if you let go of what
+                // you pressed, however much the hand wobbled in between.
+                controlAt(change.position)?.takeIf { it.id == downOn }?.let(::record)
+            }
+        }
+        if (event.changes.none { it.pressed }) pressed = null
+    }
+
+    // Movement somebody else claimed is a scroll or a drag.
+    private fun letGoOfDrags(event: PointerEvent) {
+        val change = event.changes.firstOrNull { it.id == pressed } ?: return
+        val slop = currentValueOf(LocalViewConfiguration).touchSlop
+        if (change.isConsumed && (change.position - downAt).getDistance() > slop) pressed = null
     }
 
     override fun onCancelPointerInput() {
@@ -130,20 +147,30 @@ private class CaptureNode :
 
     override fun onKeyEvent(event: KeyEvent): Boolean = false
 
-    private fun onTap(position: Offset) {
+    private fun controlAt(position: Offset): SemanticsNode? {
         val point = requireLayoutCoordinates().localToRoot(position)
         val controls = controls()
         // Later is nearer the user: children follow parents, and what is drawn
         // on top follows what is under it. Small controls accept touches a
         // little outside themselves, but only if nothing is really there.
-        val hit = controls.lastOrNull { point in it.boundsInRoot }
+        return controls.lastOrNull { point in it.boundsInRoot }
             ?: controls.lastOrNull { point in it.touchBoundsInRoot }
-        hit?.let(::record)
     }
 
     private fun controls(): List<SemanticsNode> {
         if (findNearestAncestor(CaptureElement) != null) return emptyList() // it has this covered
-        return semanticsOwner()
+        val owner = try {
+            semanticsOwner()
+        } catch (_: Throwable) {
+            null
+        }
+        if (owner == null && !complained) {
+            // A trail with no presses in it looks exactly like a user who
+            // pressed nothing, so say which one this is.
+            complained = true
+            Trail.step("compose.capture", outcome = "CAPTURE_UNAVAILABLE")
+        }
+        return owner
             ?.getAllSemanticsNodes(mergingEnabled = true)
             ?.filter { SemanticsActions.OnClick in it.config }
             .orEmpty()

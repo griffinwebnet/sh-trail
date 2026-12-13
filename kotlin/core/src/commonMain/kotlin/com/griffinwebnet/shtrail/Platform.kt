@@ -17,6 +17,9 @@ internal interface Platform {
 
     /** Call [handler] on an uncaught exception, then let the app die as it would have. */
     fun onCrash(handler: (Throwable) -> Unit)
+
+    /** Call [handler] when the app is quitting of its own accord. */
+    fun onExit(handler: () -> Unit)
 }
 
 internal expect fun defaultPlatform(): Platform

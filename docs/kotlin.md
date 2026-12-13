@@ -5,9 +5,10 @@
 | `sh-trail-core` | the client, standard library only | 0.2.0 |
 | `sh-trail-ktor` | correlating Ktor requests | 0.2.0 |
 | `sh-trail-compose` | capturing presses and navigation, Android | 0.2.1 |
+| | the same on desktop | 0.2.2 |
 
-The first two run on Android and the desktop JVM. Compose on other platforms
-comes next, a release each.
+All of them run on Android and the desktop JVM. Other platforms come next, a
+release each.
 
 ## Install
 
@@ -17,7 +18,7 @@ and let Gradle build it:
 
 ```sh
 git submodule add https://github.com/griffinwebnet/sh-trail third_party/sh-trail
-git -C third_party/sh-trail checkout v0.2.1
+git -C third_party/sh-trail checkout v0.2.2
 ```
 
 ```kotlin
@@ -53,10 +54,18 @@ On the server it is the same `ingest.Handler` the browser uses.
 setContent { TrailRoot { App() } }
 ```
 
+On desktop, once per window:
+
+```kotlin
+application {
+    Window(onCloseRequest = ::exitApplication) { TrailRoot { App() } }
+}
+```
+
 Every press inside it is recorded, with no change to any component, including
 presses from a keyboard, D-pad or TV remote. It reads the semantics tree, the
 same one screen readers use. The queue is also sent when the app goes to the
-background.
+background or is closed.
 
 Controls are named by `Modifier.trail` → `contentDescription` → visible text →
 click label. Give icon-only controls one of those:
@@ -74,6 +83,8 @@ themselves:
 AlertDialog(modifier = Modifier.trailCapture(), ...)
 ```
 
+A desktop `DialogWindow` has no modifier; put `TrailRoot` around its content.
+
 Navigation, with whichever router you use:
 
 ```kotlin
@@ -85,7 +96,11 @@ TrailScreen(entry?.destination?.route)
 and an icon nobody named, see [checker.md](checker.md).
 
 Not captured: controls activated through TalkBack, which calls them directly
-without a touch, and classic Views.
+without a touch, and anything that is not Compose: classic Views, Swing
+components, the desktop menu bar and tray. If the capture cannot read a window
+at all it says so once, with `CAPTURE_UNAVAILABLE`. On desktop that means
+`compose.layers.type` has been set to `WINDOW`, and only affects dialogs and
+popups.
 
 ## Requests
 
@@ -130,6 +145,7 @@ into the app.
 - **Crashes** are recorded as `ui.error APP_CRASHED` and sent before the app
   goes down. This is the one place it waits, 1.5 seconds at most. The previous
   handler still runs, so Crashlytics and friends are unaffected.
+- **Quitting** sends what is queued first, under the same limit.
 - **The buffer is in memory.** If the OS kills the app while it is offline,
   what had not been sent is lost.
 - **Minified builds** report minified class names and stack frames.

@@ -74,7 +74,10 @@ jobs:
 
       - name: test
         working-directory: kotlin
-        run: ./gradlew allTests testAndroidHostTest
+        # The desktop tests open real windows. Without a display they skip.
+        run: xvfb-run -a ./gradlew allTests testAndroidHostTest
+        env:
+          SKIKO_RENDER_API: SOFTWARE
 
   # Runs the coverage checker over this repo's own JS and Kotlin. It will not find routes
   # here (there is no server), but it does catch an unidentifiable control or a

@@ -20,6 +20,7 @@ private class FakePlatform : Platform {
     val timers = mutableListOf<() -> Unit>()
     var online = true
     var crash: ((Throwable) -> Unit)? = null
+    var exit: (() -> Unit)? = null
 
     override fun after(delay: Duration, block: () -> Unit) {
         timers += block
@@ -40,6 +41,10 @@ private class FakePlatform : Platform {
 
     override fun onCrash(handler: (Throwable) -> Unit) {
         crash = handler
+    }
+
+    override fun onExit(handler: () -> Unit) {
+        exit = handler
     }
 
     fun fireTimers() = timers.toList().also { timers.clear() }.forEach { it() }
@@ -179,6 +184,13 @@ class TrailTest {
         assertContains(body, "APP_CRASHED")
         assertContains(body, "IllegalStateException")
         assertContains(body, "boom")
+    }
+
+    @Test
+    fun quittingSendsWhatIsQueued() {
+        Trail.step("last")
+        platform.exit!!()
+        assertContains(platform.bodies.single(), "last")
     }
 
     @Test

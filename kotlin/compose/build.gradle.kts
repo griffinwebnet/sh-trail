@@ -19,6 +19,8 @@ kotlin {
         withHostTest { isIncludeAndroidResources = true }
     }
 
+    jvm { compilerOptions.jvmTarget = JvmTarget.JVM_11 }
+
     sourceSets {
         commonMain.dependencies {
             api(project(":sh-trail-core"))
@@ -32,6 +34,10 @@ kotlin {
             implementation(libs.androidx.uiTest.junit4)
             implementation(libs.androidx.uiTest.manifest)
             implementation(libs.robolectric)
+        }
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(compose.desktop.currentOs)
         }
     }
 }
