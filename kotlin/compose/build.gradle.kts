@@ -33,6 +33,10 @@ kotlin {
         binaries.executable()
     }
 
+    // No iosX64, Compose no longer has one.
+    iosArm64()
+    iosSimulatorArm64()
+
     sourceSets {
         commonMain.dependencies {
             api(project(":sh-trail-core"))

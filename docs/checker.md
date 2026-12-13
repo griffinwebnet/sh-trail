@@ -38,7 +38,7 @@ With `--kotlin` the same rules mean:
 | `UNINITIALIZED` | a Compose entry point (`setContent`, a desktop `Window` and their equivalents) and no `Trail.init` in any Kotlin root |
 | `UNWRAPPED_ROOT` | a Compose entry point and no `TrailRoot`, or a dialog, sheet, popup or menu without `trailCapture()` |
 | `ANONYMOUS_CONTROL` | an icon button whose icon has a null `contentDescription` and nothing else to name it |
-| `RAW_TRANSPORT` | a Ktor `HttpClient` without `install(TrailHttp)`, or `OkHttpClient`, `openConnection` and `java.net.http` |
+| `RAW_TRANSPORT` | a Ktor `HttpClient` without `install(TrailHttp)`, or `OkHttpClient`, `openConnection`, `java.net.http` and `NSURLSession` tasks |
 
 All `--kotlin` roots are judged together, since a multiplatform app has its
 entry point in one module and its wiring in another. Pass every one of them.

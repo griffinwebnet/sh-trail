@@ -7,9 +7,11 @@
 | `sh-trail-compose` | capturing presses and navigation, Android | 0.2.1 |
 | | the same on desktop | 0.2.2 |
 | all three | the web, `wasmJs` and `js` | 0.2.3 |
+| all three | iOS, `iosArm64` and `iosSimulatorArm64` | 0.2.4 |
 
-Android, the desktop JVM and the browser, from `commonMain` if you like. iOS is
-not there yet.
+Android, iOS, the desktop JVM and the browser, from `commonMain` if you like.
+The iOS part is new and has been compiled but not yet run on a device or
+simulator.
 
 ## Install
 
@@ -19,7 +21,7 @@ and let Gradle build it:
 
 ```sh
 git submodule add https://github.com/griffinwebnet/sh-trail third_party/sh-trail
-git -C third_party/sh-trail checkout v0.2.3
+git -C third_party/sh-trail checkout v0.2.4
 ```
 
 ```kotlin
@@ -46,6 +48,19 @@ Trail.init {
     token = { tokens.current() }     // optional, called off the main thread
 }
 ```
+
+On iOS, next to the view controller, which is also where the capture goes:
+
+```kotlin
+fun MainViewController(): UIViewController {
+    Trail.init { endpoint = "https://api.example.com/api/v1/events" }
+    return ComposeUIViewController { TrailRoot { App() } }
+}
+```
+
+iOS blocks plain `http://` unless `Info.plist` allows it, and blocked batches
+look like being offline. For a server on your own network while developing, set
+`NSAllowsLocalNetworking` under `NSAppTransportSecurity`.
 
 On the server it is the same `ingest.Handler` the browser uses.
 
@@ -102,17 +117,17 @@ TrailScreen(entry?.destination?.route)
 `shtrail-check --kotlin` reports a missing root, a dialog without the capture
 and an icon nobody named, see [checker.md](checker.md).
 
-Not captured: controls activated through TalkBack, which calls them directly
-without a touch, and anything that is not Compose: classic Views, Swing
-components, the desktop menu bar and tray, HTML around the viewport. If the
-capture cannot read a window at all it says so once, with
+Not captured: controls activated through TalkBack or VoiceOver, which call them
+directly without a touch, and anything that is not Compose: classic Views, UIKit
+and SwiftUI, Swing components, the desktop menu bar and tray, HTML around the
+viewport. If the capture cannot read a window at all it says so once, with
 `CAPTURE_UNAVAILABLE`. On desktop that means `compose.layers.type` has been set
 to `WINDOW`, and only affects dialogs and popups.
 
-### Compose versions on the web
+### Compose versions on the web and iOS
 
-Compose for the web has no public way to ask what was pressed, so this uses an
-internal one, built and tested against Compose 1.12. Keep to that version there.
+Compose has no public way to ask what was pressed on these two, so this uses an
+internal one, built against Compose 1.12. Keep to that version there.
 Android and desktop use public API and are not so particular.
 
 ## Requests
@@ -151,8 +166,8 @@ hardware scanner for instance. Requests in the next five seconds join it.
 
 ## Live tailing
 
-`Trail.debug()` mirrors every event to stdout, which is Logcat on Android and the
-console in a browser.
+`Trail.debug()` mirrors every event to stdout, which is Logcat on Android, the
+Xcode console on iOS and the console in a browser.
 
 ## Behaviour under stress
 
@@ -163,7 +178,8 @@ into the app.
 - **Crashes** are recorded as `ui.error APP_CRASHED` and sent before the app
   goes down. This is the one place it waits, 1.5 seconds at most. The previous
   handler still runs, so Crashlytics and friends are unaffected. A web page
-  survives its errors, so there it is `UNCAUGHT` and nothing waits.
+  survives its errors, so there it is `UNCAUGHT` and nothing waits. On iOS this
+  covers Kotlin exceptions; crashes in Swift or native code need a crash reporter.
 - **Quitting** sends what is queued first, under the same limit.
 - **The buffer is in memory.** If the OS kills the app while it is offline,
   what had not been sent is lost.

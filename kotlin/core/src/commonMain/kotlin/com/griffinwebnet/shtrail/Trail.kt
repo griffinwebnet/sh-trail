@@ -313,7 +313,7 @@ public object Trail {
             fields = mapOf(
                 "message" to failure.message,
                 // The top few frames identify the failure; the rest is bulk.
-                "stack" to failure.stack.take(5).joinToString(" | ") { it.trim() },
+                "stack" to failure.stack.take(5).joinToString(" | ") { it.trim().replace(Regex("\\s+"), " ") },
             ),
         )
     }

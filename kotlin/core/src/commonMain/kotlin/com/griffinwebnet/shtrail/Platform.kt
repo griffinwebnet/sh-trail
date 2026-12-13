@@ -28,7 +28,8 @@ internal class Failure(val name: String, val message: String, val stack: Sequenc
 internal fun Throwable.toFailure(fatal: Boolean = false) = Failure(
     name = this::class.simpleName ?: "Error",
     message = message ?: "",
-    stack = stackTraceToString().lineSequence().drop(1),
+    // Native debug builds put the exception's own constructors on top.
+    stack = stackTraceToString().lineSequence().drop(1).dropWhile { "#<init>" in it },
     fatal = fatal,
 )
 

@@ -3,6 +3,16 @@
 0.2 is the Kotlin line. Each piece of it lands as its own patch release, so a
 platform can be used as soon as it works rather than when all of them do.
 
+## 0.2.4
+
+- iOS, device and Apple silicon simulator: client, Ktor plugin and Compose
+  capture. **Compiled but not yet run on a device or simulator**; it was written
+  on Linux, which can do the first and not the second. Like the web, the Compose
+  part relies on an internal of Compose 1.12.
+- Stack traces from native builds start where the error was thrown, not in the
+  exception's constructors.
+- `shtrail-check --kotlin` knows `NSURLSession`.
+
 ## 0.2.3
 
 - The web, `wasmJs` and `js`: client, Ktor plugin and Compose capture. The

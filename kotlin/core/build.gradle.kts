@@ -17,6 +17,9 @@ kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs { browser() }
 
+    iosArm64()
+    iosSimulatorArm64()
+
     sourceSets {
         commonTest.dependencies { implementation(kotlin("test")) }
     }

@@ -7,5 +7,5 @@ plugins {
 
 subprojects {
     group = "com.github.griffinwebnet.sh-trail"
-    version = "0.2.3"
+    version = "0.2.4"
 }

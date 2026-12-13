@@ -41,7 +41,7 @@ var (
 	reKtDescription   = regexp.MustCompile(`\bcontentDescription\s*=\s*([^\s,)]+)`)
 
 	reKtKtorClient   = regexp.MustCompile(`\bHttpClient\s*[({]`)
-	reKtRawTransport = regexp.MustCompile(`\bOkHttpClient\s*(?:\.\s*Builder\s*)?\(|\.\s*openConnection\s*\(|\bHttpClient\s*\.\s*(?:newHttpClient|newBuilder)\s*\(`)
+	reKtRawTransport = regexp.MustCompile(`\bOkHttpClient\s*(?:\.\s*Builder\s*)?\(|\.\s*openConnection\s*\(|\bHttpClient\s*\.\s*(?:newHttpClient|newBuilder)\s*\(|\.\s*(?:dataTask|uploadTask|downloadTask)With\w+\s*\(`)
 	reKtHTTPPlugin   = regexp.MustCompile(`\bTrailHttp\b`)
 	// Somebody correlating a transport by hand.
 	reKtByHand = regexp.MustCompile(`\bcurrentTraceparent\b`)

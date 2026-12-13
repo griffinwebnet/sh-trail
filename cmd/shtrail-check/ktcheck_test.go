@@ -103,6 +103,7 @@ func TestKotlinRules(t *testing.T) {
 		{"okhttp", `val c = OkHttpClient.Builder().build()`, ruleRawTransport},
 		{"okhttp correlated by hand", `val c = OkHttpClient.Builder().addInterceptor { it.proceed(it.request().newBuilder().header("traceparent", Trail.currentTraceparent()).build()) }.build()`, ""},
 		{"url connection", `val c = URL(u).openConnection()`, ruleRawTransport},
+		{"url session", `NSURLSession.sharedSession.dataTaskWithRequest(request) { _, _, _ -> }.resume()`, ruleRawTransport},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
