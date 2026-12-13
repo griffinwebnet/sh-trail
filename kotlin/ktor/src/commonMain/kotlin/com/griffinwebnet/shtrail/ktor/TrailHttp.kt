@@ -1,6 +1,7 @@
 package com.griffinwebnet.shtrail.ktor
 
 import com.griffinwebnet.shtrail.Trail
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.api.ClientPlugin
 import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
@@ -33,7 +34,9 @@ public val TrailHttp: ClientPlugin<Unit> = createClientPlugin("TrailHttp") {
                 Trail.request(method, url, it.response.status.value, started.elapsedNow(), traceparent)
             }
         } catch (e: CancellationException) {
-            // Somebody left the screen. That is not a network failure.
+            // Somebody left the screen. That is not a network failure. Ktor
+            // cancels a request that timed out too, and that one is.
+            e.timeout()?.let { Trail.request(method, url, 0, started.elapsedNow(), traceparent, it) }
             throw e
         } catch (e: Throwable) {
             Trail.request(method, url, 0, started.elapsedNow(), traceparent, e)
@@ -41,3 +44,6 @@ public val TrailHttp: ClientPlugin<Unit> = createClientPlugin("TrailHttp") {
         }
     }
 }
+
+private fun Throwable.timeout(): Throwable? =
+    generateSequence(this) { it.cause }.take(8).firstOrNull { it is HttpRequestTimeoutException }
