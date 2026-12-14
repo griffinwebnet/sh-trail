@@ -3,6 +3,13 @@
 0.2 is the Kotlin line. Each piece of it lands as its own patch release, so a
 platform can be used as soon as it works rather than when all of them do.
 
+## Unreleased
+
+- `sslContext` on the JVM: batches can use the app's own certificate check, for
+  servers with a self-signed certificate.
+- `TrailHttp` records requests that ran into `HttpTimeout`. Ktor cancels those,
+  so they were taken for somebody leaving the screen.
+
 ## 0.2.4
 
 - iOS, device and Apple silicon simulator: client, Ktor plugin and Compose

@@ -4,7 +4,26 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
 import kotlin.time.Duration
+
+/**
+ * The app's own certificate check for the batch request, for an endpoint whose
+ * certificate no system CA signed. Null, the default, is the system's check.
+ *
+ * Build it from a trust manager that knows the certificate to expect, the one
+ * your HTTP client already uses. A certificate it refuses is a batch not sent:
+ * the events stay queued, and nothing falls back to a weaker check.
+ *
+ * The host name is still checked, except by an `X509ExtendedTrustManager` on
+ * the desktop, which is handed the connection and decides for itself.
+ */
+public var TrailOptions.sslContext: SSLContext?
+    get() = tls as? SSLContext
+    set(value) {
+        tls = value
+    }
 
 internal actual fun defaultPlatform(): Platform = JvmPlatform()
 
@@ -23,11 +42,12 @@ internal class JvmPlatform : Platform {
         url: String,
         body: String,
         headers: () -> Map<String, String>,
+        tls: Any?,
         done: (Boolean) -> Unit,
     ) {
         worker.execute {
             val delivered = try {
-                send(url, body, headers())
+                send(url, body, headers(), tls as? SSLContext)
             } catch (_: Throwable) {
                 false
             }
@@ -35,9 +55,10 @@ internal class JvmPlatform : Platform {
         }
     }
 
-    private fun send(url: String, body: String, headers: Map<String, String>): Boolean {
+    private fun send(url: String, body: String, headers: Map<String, String>, tls: SSLContext?): Boolean {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         try {
+            if (tls != null && connection is HttpsURLConnection) connection.sslSocketFactory = tls.socketFactory
             connection.requestMethod = "POST"
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000

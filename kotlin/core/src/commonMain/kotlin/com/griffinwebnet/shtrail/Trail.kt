@@ -49,6 +49,9 @@ public class TrailOptions {
 
     /** Record uncaught exceptions as `ui.error`, before the app goes down if it is going to. */
     public var captureCrashes: Boolean = true
+
+    // Set through sslContext on the JVM. The type does not exist elsewhere.
+    internal var tls: Any? = null
 }
 
 @OptIn(ExperimentalAtomicApi::class)
@@ -276,6 +279,7 @@ public object Trail {
                     o.token?.invoke()?.let { put("Authorization", "Bearer $it") }
                 }
             },
+            tls = o.tls,
             done = { delivered -> if (!delivered) quietly { requeue(events, dropped) } },
         )
     }

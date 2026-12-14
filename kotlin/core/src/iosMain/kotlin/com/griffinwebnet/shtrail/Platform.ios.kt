@@ -62,6 +62,7 @@ internal class IosPlatform : Platform {
         url: String,
         body: String,
         headers: () -> Map<String, String>,
+        tls: Any?,
         done: (Boolean) -> Unit,
     ) {
         val answered = dispatch_semaphore_create(0)

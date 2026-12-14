@@ -11,9 +11,10 @@ internal interface Platform {
     /**
      * POST [body] off the caller's thread. [headers] is evaluated there too,
      * since it may read a token from storage. [done] gets false when the batch
-     * did not arrive and should be kept.
+     * did not arrive and should be kept. [tls] is the app's own certificate
+     * check in whatever form the platform has one, null for the system's.
      */
-    fun post(url: String, body: String, headers: () -> Map<String, String>, done: (Boolean) -> Unit)
+    fun post(url: String, body: String, headers: () -> Map<String, String>, tls: Any?, done: (Boolean) -> Unit)
 
     /** Call [handler] on an uncaught exception, then let happen what would have happened. */
     fun onCrash(handler: (Failure) -> Unit)

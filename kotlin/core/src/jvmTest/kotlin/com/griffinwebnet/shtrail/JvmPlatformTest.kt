@@ -27,7 +27,7 @@ class JvmPlatformTest {
 
     private fun post(url: String): Boolean {
         val result = ArrayBlockingQueue<Boolean>(1)
-        JvmPlatform().post(url, "{}", { mapOf("X-Trail-Session" to "s1") }) { result += it }
+        JvmPlatform().post(url, "{}", { mapOf("X-Trail-Session" to "s1") }, null) { result += it }
         return assertNotNull(result.poll(5, TimeUnit.SECONDS))
     }
 
